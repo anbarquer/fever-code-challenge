@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 
-
 from app.domain.entities.search import EventListResponse
 from app.domain.repositories.search import SearchRepo
 

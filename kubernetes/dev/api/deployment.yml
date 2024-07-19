@@ -34,8 +34,6 @@ spec:
               value: "DEBUG"
             - name: PROJECT_NAME
               value: "fever-code-challenge-api"
-            - name: API_PREFIX
-              value: "/api/v1"
             - name: API_PORT
               value: "5000"
             - name: OPENAPI_URL

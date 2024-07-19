@@ -4,15 +4,13 @@ import gc
 import os
 from contextlib import asynccontextmanager, contextmanager
 
+from app.core.config import settings
+from app.core.exception import TaskErrorException, ErrorException
 from fastapi import status
 from sqlalchemy import create_engine
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 from sqlalchemy.orm import scoped_session, sessionmaker
-
-from app.core.config import settings
-from app.core.exception import TaskErrorException, WarningException
 
 
 @contextmanager
@@ -28,18 +26,12 @@ def db_session():
 
     try:
         yield session
-    except IntegrityError:
-        pass
     except Exception as exc:
         session.rollback()
         raise TaskErrorException(
             detail={
-                'error': {
-                    'code': status.HTTP_503_SERVICE_UNAVAILABLE,
-                    'message': f'There was an error accessing the database: {str(exc)}'
-                },
-                'data': None,
-            }
+                'message': f'There was an error accessing the database: {str(exc)}'
+            },
         )
 
     finally:
@@ -53,6 +45,11 @@ async def async_db_session():
     async_engine = create_async_engine(
         url=settings.DATABASE_URI,
         echo=True if os.environ.get('LOG_LEVEL') in ('DEBUG', None) else False,
+        future=True,  # Enable async functionality
+        pool_size=1000,  # Set pool size to handle a large number of connections
+        max_overflow=5000,  # Allow overflow connections beyond pool size
+        pool_timeout=30,  # Timeout in seconds for getting a connection from the pool
+        pool_recycle=3600  # Recycle connections after this many seconds
     )
 
     # https://makimo.com/blog/connect-to-postgresql-with-sqlalchemy-and-asyncio/
@@ -66,15 +63,11 @@ async def async_db_session():
         yield async_session
     except Exception as exc:
         await async_session.rollback()
-        raise WarningException(
+        raise ErrorException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={
-                'error': {
-                    'code': status.HTTP_503_SERVICE_UNAVAILABLE,
-                    'message': f'There was an error accessing the database: {str(exc)}'
-                },
-                'data': None,
-            }
+                'message': f'There was an error accessing the database: {str(exc)}'
+            },
         )
 
     finally:

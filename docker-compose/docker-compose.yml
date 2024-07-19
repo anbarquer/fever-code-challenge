@@ -7,6 +7,8 @@ services:
     command: redis-server --save 20 1 --loglevel warning
 
   api:
+    env_file:
+      - .local.env
     restart: unless-stopped
     build:
       context: ../
@@ -26,7 +28,6 @@ services:
     entrypoint: [ "python3", "-m", "uvicorn", "app.main:app", "--log-level", "debug", "--port", "5000", "--host", "0.0.0.0", "--workers", "1" ]
 
   worker:
-    privileged: true
     env_file:
       - .local.env
     restart: unless-stopped
@@ -44,6 +45,8 @@ services:
     entrypoint: [ "python3", "-m", "celery", "-A", "app.core.extension:queue", "worker" ]
 
   cron:
+    env_file:
+      - .local.env
     restart: unless-stopped
     build:
       context: ../
@@ -54,9 +57,11 @@ services:
       - redis
     environment:
       - REDIS_HOST=redis
-    entrypoint: ["python3", "-m", "celery", "-A", "app.core.extension:queue", "beat"]
+    entrypoint: [ "python3", "-m", "celery", "-A", "app.core.extension:queue", "beat" ]
 
   monitor:
+    env_file:
+      - .local.env
     restart: unless-stopped
     build:
       context: ../

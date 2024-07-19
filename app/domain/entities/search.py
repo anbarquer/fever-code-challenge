@@ -3,45 +3,12 @@
 from datetime import date, time, datetime
 from uuid import UUID
 
-from fastapi import status
-from pydantic import BaseModel, validator
-
-from app.core.config import settings
-from app.core.exception import WarningException
+from pydantic import BaseModel
 
 
 class DatePeriod(BaseModel):
-    starts_at: str
-    ends_at: str
-
-    @validator(
-        'starts_at',
-        'ends_at',
-        pre=True,
-    )
-    def date_must_have_correct_format(
-        cls,
-        str_date,
-    ) -> str:
-        """
-            Validate proper date format. If there is some kind of format error a ValueError exception will be raised
-        """
-        try:
-            datetime.strptime(str_date, settings.FULL_DATE_FORMAT)
-
-        except ValueError:
-            raise WarningException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail={
-                    'error': {
-                        'code': status.HTTP_422_UNPROCESSABLE_ENTITY,
-                        'message': f'Time data does not match the {settings.FULL_DATE_FORMAT} format'
-                    },
-                    'data': None,
-                }
-            )
-
-        return str_date
+    starts_at: datetime
+    ends_at: datetime
 
     class Config:
         schema_extra: dict = {

@@ -27,20 +27,17 @@ class Settings(BaseSettings):
     )
     BACKEND_DB: str = os.environ.get('BACKEND_DB', '1')
     BROKER_DB: str = os.environ.get('BROKER_DB', '1')
+    CACHE_DB: str = os.environ.get('CACHE_DB', '1')
     BROKER_URL: str = os.environ.get(
         'BROKER_URL',
         'redis://{host}/{database}'
     )
-
     MAX_RETRIES: int = int(os.environ.get('MAX_RETRIES', '3'))
     TASKS: list[str] = literal_eval(os.environ.get(
         'TASKS',
         '["app.task.search.task_load_external_data"]'
     ))
-    SCHEDULE_PERIOD: int = int(os.environ.get('SCHEDULE_PERIOD', '180'))  # seconds
-
-    # Validation
-    FULL_DATE_FORMAT: str = os.environ.get('DATE_FORMAT', '%Y-%m-%dT%H:%M:%SZ')
+    SCHEDULE_PERIOD: int = int(os.environ.get('SCHEDULE_PERIOD', '10'))  # seconds
 
     # TimescaleDB
     DATABASE_URI: str = os.environ.get(
@@ -59,10 +56,10 @@ class Settings(BaseSettings):
         (
             'WITH time_range AS ( '
             'SELECT '
-            '\'{starts_at}\'::timestamptz AS starts_at, '
-            '\'{ends_at}\'::timestamptz AS ends_at '
+            '\'{starts_at}\'::timestamp AS starts_at, '
+            '\'{ends_at}\'::timestamp AS ends_at '
             ') '
-            'SELECT * '
+            'SELECT id, title, start_date, start_time, end_date, end_time, min_price, max_price '
             'FROM events, time_range '
             'WHERE '
             '(start_date + start_time::interval) >= time_range.starts_at '
@@ -71,9 +68,24 @@ class Settings(BaseSettings):
     )
     EVENTS_INSERT_QUERY_ROW: str = os.environ.get(
         'EVENTS_INSERT_QUERY_ROW',
-        '(\'{title}\', \'{start_date}\', \'{start_time}\','
+        '({event_id}, \'{title}\', \'{start_date}\', \'{start_time}\','
         ' \'{end_date}\', \'{end_time}\', {min_price}, {max_price}'
         ')',
+    )
+    EVENTS_INSERT_HEADER_ROW: str = os.environ.get(
+        'EVENTS_INSERT_HEADER_ROW',
+        (
+            'INSERT INTO events '
+            '(event_id, title, start_date, start_time, end_date, end_time, min_price, max_price) VALUES {values} '
+            'ON CONFLICT (event_id, start_date, start_time) DO UPDATE SET '
+            'title = EXCLUDED.title, '
+            'start_date = EXCLUDED.start_date, '
+            'start_time = EXCLUDED.start_time, '
+            'end_date = EXCLUDED.end_date, '
+            'end_time = EXCLUDED.end_time, '
+            'min_price = EXCLUDED.min_price, '
+            'max_price = EXCLUDED.max_price; '
+        )
     )
 
     # External events

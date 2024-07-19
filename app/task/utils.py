@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from datetime import datetime
+from io import BytesIO
 from typing import Iterator
 
 from fastapi import status
@@ -40,8 +41,8 @@ def retrieve_events_from_api(
             detail={
                 'error': {
                     'code': status.HTTP_408_REQUEST_TIMEOUT,
-                    'message': f'There was an error on external services: '
-                               f'cannot reach service:{response.status_code}',
+                    'message': 'There was an error on external services: '
+                               'cannot reach service: timeout',
                 },
                 'data': None,
             }
@@ -51,8 +52,8 @@ def retrieve_events_from_api(
             detail={
                 'error': {
                     'code': status.HTTP_503_SERVICE_UNAVAILABLE,
-                    'message': f'There was an error on external services: '
-                               f'cannot reach external service, unavailable',
+                    'message': 'There was an error on external services: '
+                               'cannot reach service: unavailable',
                 },
                 'data': None,
             }
@@ -61,43 +62,43 @@ def retrieve_events_from_api(
 
 def parse_xml_events(
     content: bytes,
-    starts_at: str | None = None,
-    ends_at: str | None = None,
-    bulk_load: bool = False,
 ) -> Iterator[dict]:
-    root = etree.fromstring(content)
+    """
+        Parse XML file from endpoint using iterator to avoid memory consumption
+    """
 
-    if starts_at is not None and ends_at is not None:
-        starts_at_dt: datetime = datetime.strptime(starts_at, settings.FULL_DATE_FORMAT)
-        ends_at_dt: datetime = datetime.strptime(ends_at, settings.FULL_DATE_FORMAT)
+    for _, base_event in etree.iterparse(
+        source=BytesIO(content),
+        events=('end',),
+        tag='base_event',
+    ):
+        if base_event.get('sell_mode').lower() == 'online':
+            for event in base_event.findall('event'):
+                event_start_dt: datetime = datetime.fromisoformat(
+                    event.get('event_start_date').replace(
+                        'Z',
+                        '+00:00',
+                    )
+                )
+                event_end_dt: datetime = datetime.fromisoformat(
+                    event.get('event_end_date').replace(
+                        'Z',
+                        '+00:00',
+                    )
+                )
 
-    for base_event in root.xpath('.//base_event[@sell_mode="online"]'):
-        for event in base_event.xpath('event'):
-            prices = [
-                float(zone.get('price')) for zone in event.xpath('zone')
-            ]
-            min_price: float = min(prices) if prices else 0.0
-            max_price: float = max(prices) if prices else 0.0
+                for event_zone in base_event.findall('event'):
+                    prices: list[float] = [
+                        float(zone.get('price')) for zone in event_zone.findall('zone')
+                    ]
 
-            event_start_dt: datetime = datetime.fromisoformat(
-                event.get('event_start_date').replace('Z', '+00:00')
-            )
-            event_end_dt: datetime = datetime.fromisoformat(
-                event.get('event_end_date').replace('Z', '+00:00')
-            )
-
-            # Check dates before yielding new events. if we're loading from a task we return every event in the
-            # external provider
-            condition: bool = starts_at_dt <= event_start_dt and event_end_dt <= ends_at_dt \
-                if bulk_load is False else bulk_load
-
-            if condition:
                 yield {
+                    'event_id': base_event.get('base_event_id'),
                     'title': base_event.get('title'),
+                    'min_price': min(prices) if prices else 0.0,
+                    'max_price': max(prices) if prices else 0.0,
                     'start_date': event_start_dt.date().isoformat(),
                     'start_time': event_start_dt.time().isoformat(),
                     'end_date': event_end_dt.date().isoformat(),
                     'end_time': event_end_dt.time().isoformat(),
-                    'min_price': min_price,
-                    'max_price': max_price
                 }
