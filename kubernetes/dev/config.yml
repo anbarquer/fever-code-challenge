@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fever-code-challenge-config
+  namespace: dev
+data:
+  REDIS_HOST: ""
+  REDIS_PORT: "6379"
+  BACKEND_DB: "1"
+  BROKER_DB: "1"
+  MAX_RETRIES: "3"
+  TASKS: '["app.task.search.task_load_external_data"]'
+  EXT_EVENTS_API: "https://provider.code-challenge.feverup.com/api/events"
+  EXT_EVENTS_TIMEOUT: "10"
+  DATE_FORMAT: "%Y-%m-%dT%H:%M:%SZ"
+  EVENTS_QUERY: "WITH time_range AS ( SELECT '{starts_at}'::timestamptz AS starts_at, '{ends_at}'::timestamptz AS ends_at ) SELECT * FROM events, time_range WHERE (start_date + start_time::interval) >= time_range.starts_at AND (end_date + end_time::interval) <= time_range.ends_at;"
+  EVENTS_INSERT_QUERY_ROW: "({title}, {start_date}, {start_time}, {end_date}, {end_time}, {min_price}, {max_price})"
+  SCHEDULE_PERIOD: "180"

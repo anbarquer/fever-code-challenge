@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fever-code-challenge-monitor-deployment
+  namespace: dev
+spec:
+  selector:
+    matchLabels:
+      app: fever-code-challenge-monitor
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: fever-code-challenge-monitor
+    spec:
+      containers:
+        - name: fever-code-challenge
+          image: "fever-code-challenge:dev"
+          command: [ "celery" ]
+          args: [ "-A", "app.core.extension:queue", "flower",  "--address=0.0.0.0" ]
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 5555
+          env:
+            - name: LOG_LEVEL
+              value: "DEBUG"
+            - name: PROJECT_NAME
+              value: "fever-code-challenge-api"
+            - name: API_PREFIX
+              value: "/api/v1"
+            - name: API_PORT
+              value: "5000"
+            - name: OPENAPI_URL
+              value: "/openapi.json"
+            - name: BACKEND_CORS_ORIGINS
+              value: '["*"]'
+          envFrom:
+            - secretRef:
+                name: fever-code-challenge-secret
+            - configMapRef:
+                name: fever-code-challenge-config
+  s

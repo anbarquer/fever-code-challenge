@@ -1,0 +1,90 @@
+services:
+  redis:
+    restart: unless-stopped
+    image: redis:7.0-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --save 20 1 --loglevel warning
+
+  api:
+    restart: unless-stopped
+    build:
+      context: ../
+      dockerfile: docker-compose/app/Dockerfile
+    environment:
+      - REDIS_HOST=redis
+    expose:
+      - "5000"
+    ports:
+      - "5000:5000"
+    depends_on:
+      - redis
+      - timescaledb
+    links:
+      - redis:redis
+      - timescaledb:timescaledb
+    entrypoint: [ "python3", "-m", "uvicorn", "app.main:app", "--log-level", "debug", "--port", "5000", "--host", "0.0.0.0", "--workers", "1" ]
+
+  worker:
+    privileged: true
+    env_file:
+      - .local.env
+    restart: unless-stopped
+    build:
+      context: ../
+      dockerfile: docker-compose/app/Dockerfile
+    links:
+      - redis:redis
+      - timescaledb:timescaledb
+    depends_on:
+      - redis
+      - timescaledb
+    environment:
+      - REDIS_HOST=redis
+    entrypoint: [ "python3", "-m", "celery", "-A", "app.core.extension:queue", "worker" ]
+
+  cron:
+    restart: unless-stopped
+    build:
+      context: ../
+      dockerfile: docker-compose/app/Dockerfile
+    links:
+      - redis:redis
+    depends_on:
+      - redis
+    environment:
+      - REDIS_HOST=redis
+    entrypoint: ["python3", "-m", "celery", "-A", "app.core.extension:queue", "beat"]
+
+  monitor:
+    restart: unless-stopped
+    build:
+      context: ../
+      dockerfile: docker-compose/app/Dockerfile
+    links:
+      - redis:redis
+    depends_on:
+      - redis
+      - worker
+    expose:
+      - "5555"
+    ports:
+      - "5555:5555"
+    environment:
+      - REDIS_HOST=redis
+    entrypoint: [ "python3", "-m", "celery", "-A", "app.core.extension:queue", "flower",  "--address=0.0.0.0" ]
+
+  timescaledb:
+    env_file:
+      - .local.env
+    restart: unless-stopped
+    build:
+      context: ../
+      dockerfile: docker-compose/db/Dockerfile
+    ports:
+      - "5432:5432"
+    volumes:
+      - events:/var/lib/postgresql/data
+
+volumes:
+  events:
