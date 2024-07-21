@@ -26,8 +26,6 @@ class SearchProxyRepo(SearchRepo):
                 response.raise_for_status()
                 rows: list = parse_xml_events(
                     content=response.content,
-                    starts_at=starts_at,
-                    ends_at=ends_at,
                 )
 
                 # https://stackoverflow.com/questions/19110164/dumping-sqlalchemy-output-to-json
@@ -70,8 +68,8 @@ class SearchProxyRepo(SearchRepo):
                 detail={
                     'error': {
                         'code': status.HTTP_503_SERVICE_UNAVAILABLE,
-                        'message': f'There was an error on external services: '
-                                   f'cannot reach external service, unavailable',
+                        'message': 'There was an error on external services: '
+                                   'cannot reach external service, unavailable',
                     },
                     'data': None,
                 }
