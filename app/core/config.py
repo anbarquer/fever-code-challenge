@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     # Celery
     REDIS_HOST: str = os.environ.get(
         'REDIS_HOST',
-        'redis',
+        '0.0.0.0',
     )
     REDIS_PORT: str = os.environ.get(
         'REDIS_PORT',
@@ -37,7 +37,7 @@ class Settings(BaseSettings):
         'TASKS',
         '["app.task.search.task_load_external_data"]'
     ))
-    SCHEDULE_PERIOD: int = int(os.environ.get('SCHEDULE_PERIOD', '10'))  # seconds
+    SCHEDULE_PERIOD: int = int(os.environ.get('SCHEDULE_PERIOD', '120'))  # seconds
 
     # TimescaleDB
     DATABASE_URI: str = os.environ.get(
@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     ).format(
         username=os.environ.get('POSTGRES_USER', 'fever_challenge_user'),
         password=os.environ.get('POSTGRES_PASSWORD', 'fever_challenge_passwd'),
-        host=os.environ.get('POSTGRES_HOST', 'timescaledb'),
+        host=os.environ.get('POSTGRES_HOST', '0.0.0.0'),
         port=5432,
         database=os.environ.get('POSTGRES_DB', 'fever_challenge')
     )

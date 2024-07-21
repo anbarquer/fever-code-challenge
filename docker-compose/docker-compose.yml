@@ -25,7 +25,7 @@ services:
     links:
       - redis:redis
       - timescaledb:timescaledb
-    entrypoint: [ "python3", "-m", "uvicorn", "app.main:app", "--log-level", "debug", "--port", "5000", "--host", "0.0.0.0", "--workers", "1" ]
+    entrypoint: [ "python3", "-m", "uvicorn", "app.main:app", "--log-level", "info", "--port", "5000", "--host", "0.0.0.0", "--workers", "1" ]
 
   worker:
     env_file:

@@ -21,7 +21,7 @@ spec:
           imagePullPolicy: Always
           env:
             - name: LOG_LEVEL
-              value: "DEBUG"
+              value: "INFO"
             - name: PROJECT_NAME
               value: "fever-code-challenge-api"
             - name: API_PREFIX
