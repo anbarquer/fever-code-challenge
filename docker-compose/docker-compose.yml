@@ -1,10 +1,26 @@
 services:
+
+  traefik:
+    image: traefik:v3.2
+    command:
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--entrypoints.api.address=:5000"
+    ports:
+      - "5000:5000"
+      - "8080:8080"
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+    networks:
+      - app-network
   redis:
     restart: unless-stopped
     image: redis:7.0-alpine
     ports:
       - "6379:6379"
     command: redis-server --save 20 1 --loglevel warning
+    networks:
+      - app-network
 
   api:
     env_file:
@@ -17,8 +33,6 @@ services:
       - REDIS_HOST=redis
     expose:
       - "5000"
-    ports:
-      - "5000:5000"
     depends_on:
       - redis
       - timescaledb
@@ -26,6 +40,12 @@ services:
       - redis:redis
       - timescaledb:timescaledb
     entrypoint: [ "python3", "-m", "uvicorn", "app.main:app", "--log-level", "info", "--port", "5000", "--host", "0.0.0.0", "--workers", "1" ]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.api.rule=Host(`0.0.0.0`)"
+      - "traefik.http.services.api.loadbalancer.server.port=5000"
+    networks:
+      - app-network
 
   worker:
     env_file:
@@ -43,6 +63,8 @@ services:
     environment:
       - REDIS_HOST=redis
     entrypoint: [ "python3", "-m", "celery", "-A", "app.core.extension:queue", "worker" ]
+    networks:
+      - app-network
 
   cron:
     env_file:
@@ -58,6 +80,8 @@ services:
     environment:
       - REDIS_HOST=redis
     entrypoint: [ "python3", "-m", "celery", "-A", "app.core.extension:queue", "beat" ]
+    networks:
+      - app-network
 
   monitor:
     env_file:
@@ -78,6 +102,8 @@ services:
     environment:
       - REDIS_HOST=redis
     entrypoint: [ "python3", "-m", "celery", "-A", "app.core.extension:queue", "flower",  "--address=0.0.0.0" ]
+    networks:
+      - app-network
 
   timescaledb:
     env_file:
@@ -90,6 +116,12 @@ services:
       - "5432:5432"
     volumes:
       - events:/var/lib/postgresql/data
+    networks:
+      - app-network
 
 volumes:
   events:
+
+networks:
+  app-network:
+    driver: bridge

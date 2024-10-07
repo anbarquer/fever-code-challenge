@@ -58,10 +58,10 @@ lint:  ## Analyze code with flake8
 	@$(PYTHON) -m poetry run flake8 app
 
 coverage:  ## Code coverage
-	@$(PYTHON) -m poetry run pytest --cov=app tests/
+	@$(PYTHON) -m poetry run pytest -v --cov=app tests/
 
 test:  ## Run tests with pytest
-	@$(PYTHON) -m poetry run coverage run --source app -m pytest tests
+	@$(PYTHON) -m poetry run coverage run --source app -m pytest -v tests
 
 requirements:  ## Install requirements (main only)
 	@$(PYTHON) -m pip install --upgrade pip bump2version poetry

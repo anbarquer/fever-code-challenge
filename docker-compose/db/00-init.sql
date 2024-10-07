@@ -23,3 +23,7 @@ CREATE INDEX IF NOT EXISTS idx_end_datetime ON events (end_date, end_time);
 
 -- Avoid duplicates: same event cannot start simultaneously having the same start and end
 ALTER TABLE events ADD UNIQUE (event_id, start_date, start_time);
+
+-- Increase max_connections allowing service scalling
+ALTER SYSTEM SET max_connections = 10000;
+
