@@ -2,10 +2,11 @@
 
 import gc
 from contextlib import asynccontextmanager, contextmanager
+from asyncio import current_task
 
 from fastapi import status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.ext.asyncio import async_sessionmaker
+from sqlalchemy.ext.asyncio import async_sessionmaker, async_scoped_session
 from sqlalchemy.orm import scoped_session, sessionmaker
 
 from app.core.exception import TaskErrorException, ErrorException
@@ -38,10 +39,15 @@ def db_session():
 async def async_db_session():
     # https://makimo.com/blog/connect-to-postgresql-with-sqlalchemy-and-asyncio/
     # https://docs.sqlalchemy.org/en/14/orm/extensions/asyncio.html
-    async_session = async_sessionmaker(
-        bind=async_engine,
-        class_=AsyncSession,
-    )()
+    Session = async_scoped_session(  # noqa
+        async_sessionmaker(
+            bind=async_engine,
+            class_=AsyncSession,
+        ),
+        scopefunc=current_task,
+    )
+
+    async_session: Session = Session()
 
     try:
         yield async_session

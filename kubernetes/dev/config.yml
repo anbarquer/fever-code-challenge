@@ -17,3 +17,4 @@ data:
   EVENTS_INSERT_QUERY_ROW: "({event_id}, '{title}', '{start_date}', '{start_time}', '{end_date}', '{end_time}', {min_price}, {max_price})"
   SCHEDULE_PERIOD: "180"
   EVENTS_INSERT_HEADER_ROW: "INSERT INTO events (event_id, title, start_date, start_time, end_date, end_time, min_price, max_price) VALUES {values} ON CONFLICT (event_id, start_date, start_time) DO UPDATE SET title = EXCLUDED.title, start_date = EXCLUDED.start_date, start_time = EXCLUDED.start_time, end_date = EXCLUDED.end_date, end_time = EXCLUDED.end_time, min_price = EXCLUDED.min_price, max_price = EXCLUDED.max_price;"
+  TIMEZONE: "Europe/Madrid"

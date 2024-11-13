@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     OPENAPI_URL: str = os.environ.get('OPENAPI_URL', '/openapi.json')
     BACKEND_CORS_ORIGINS: list[Union[AnyHttpUrl | str]] = literal_eval(os.environ.get('BACKEND_CORS_ORIGINS', '["*"]'))
     HEALTH_CHECK_ENDPOINT: str = os.environ.get('HEALTH_CHECK_ENDPOINT', '/health-check/')
+    TIMEZONE: str = os.environ.get('TIMEZONE', 'Europe/Madrid')
 
     # Celery
     REDIS_HOST: str = os.environ.get(

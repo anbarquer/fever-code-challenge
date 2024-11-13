@@ -1,10 +1,12 @@
+# -*- coding: utf-8 -*-
+
 import random
 from datetime import datetime, timedelta
 
-from locust import HttpUser, TaskSet, task, between
+from locust import HttpUser, TaskSet, task, between, FastHttpUser
 
 
-class UserBehavior(TaskSet):
+class UserBehavior(FastHttpUser):
     def generate_random_date(self, start_date, end_date):
         """Generate a random date between start_date and end_date."""
         time_between_dates = end_date - start_date
