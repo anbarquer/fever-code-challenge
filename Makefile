@@ -72,7 +72,7 @@ requirements-dev:  ## Install all requirements
 	@$(PYTHON) -m poetry install --no-root
 
 docker-build: ## Build Docker image for the API service
-	@$(DOCKER) build -t $(PROJECT_NAME) -f docker-compose/Dockerfile .
+	@$(DOCKER) build -t $(PROJECT_NAME) -f docker-compose/app/Dockerfile .
 
 docker-run: ## Run Docker image for the API service
 	@$(DOCKER) run -p 5000:5000 -t $(PROJECT_NAME)
