@@ -17,7 +17,7 @@ RUN apt-get update && \
 WORKDIR $APP_HOME
 COPY poetry.lock pyproject.toml $APP_HOME
 
-RUN python3 -m pip install --upgrade pip poetry && \
+RUN python3 -m pip install --upgrade pip poetry poetry-plugin-export && \
     poetry export --without-hashes --only main --format=requirements.txt > requirements.txt
 
 FROM python:3.11-slim
